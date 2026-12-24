@@ -9,7 +9,7 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node --test test/format.test.js test/web.test.js test/app.test.js",
+    "test": "node --test --test-force-exit test/format.test.js test/web.test.js test/app.test.js",
     "dist": "electron-builder --win --x64 --publish never"
   },
   "devDependencies": {

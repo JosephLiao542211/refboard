@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -13,6 +14,12 @@ function png(w, h, [r, g, b]) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
   const row = Buffer.concat([Buffer.from([0]), ...Array(w).fill(Buffer.from([r, g, b]))]);
   return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.concat(Array(h).fill(row)))), chunk('IEND', Buffer.alloc(0))]);
+}
+
+/** Stops the app and, on Windows, its helper processes, which otherwise outlive it. */
+function kill(p) {
+  if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(p.pid), '/T', '/F']);
+  else p.kill('SIGKILL');
 }
 
 test('make, save, reopen and export a board', { timeout: 90000 }, async t => {
@@ -32,7 +39,7 @@ test('make, save, reopen and export a board', { timeout: 90000 }, async t => {
   });
   let app = await launch(pics);
   // Killed, not closed: closing a changed board waits on the save prompt.
-  t.after(async () => { app.process().kill('SIGKILL'); await new Promise(r => setTimeout(r, 500)); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
+  t.after(async () => { kill(app.process()); await new Promise(r => setTimeout(r, 500)); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
   const shot = async (p, n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }); };
   const errors = [];
   let page = await app.firstWindow();

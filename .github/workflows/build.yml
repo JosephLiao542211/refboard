@@ -24,11 +24,15 @@ jobs:
           lipo /tmp/refboard/RefBoard.app/Contents/MacOS/RefBoard -verify_arch arm64 x86_64
           hdiutil detach -quiet /tmp/refboard
       - uses: actions/upload-artifact@v7
-        with: { name: mac, path: build/RefBoard-macOS.dmg, if-no-files-found: error }
+        with: { name: app-mac, path: build/RefBoard-macOS.dmg, if-no-files-found: error }
 
   windows:
+    name: windows (${{ matrix.target }})
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { target: [nsis, portable] }
     defaults: { run: { working-directory: windows, shell: pwsh } }
     steps:
       - uses: actions/checkout@v7
@@ -36,37 +40,50 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: windows/package-lock.json }
       - run: npm ci
       - run: node --test test/format.test.js test/web.test.js
-      - run: npm run dist
+      - run: npx electron-builder --win ${{ matrix.target }} --x64 --publish never
       - name: Install it like a user would
+        if: matrix.target == 'nsis'
         run: |
           Start-Process dist/RefBoard-Windows-Setup.exe -ArgumentList '/S' -Wait
           $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter RefBoard.exe | Select-Object -First 1
           if (-not $exe) { throw 'RefBoard.exe was not installed' }
           "APP_EXE=$($exe.FullName)" >> $env:GITHUB_ENV
-      - name: Test the installed app
+      - name: Test the installed app with real pictures
+        if: matrix.target == 'nsis'
+        timeout-minutes: 2
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
           $env:SHOTS = "$PWD/shots"; $env:PICS = "$PWD/../docs/sample-art"
-          node --test test/app.test.js
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Remove-Item Env:SHOTS, Env:PICS
-          node --test test/app.test.js
-      - name: Photograph the portable version on the desktop
+          node --test --test-force-exit test/app.test.js
+      - name: Test with generated pictures, SVG and stray files
+        if: matrix.target == 'portable'
+        timeout-minutes: 2
         run: |
-          $p = Start-Process dist/RefBoard-Windows-Portable.exe -ArgumentList "`"$PWD\..\docs\sample-art`"" -PassThru
-          Start-Sleep 25
+          $env:APP_EXE = "$PWD/dist/win-unpacked/RefBoard.exe"
+          node --test --test-force-exit test/app.test.js
+      - name: Photograph the portable version on the desktop
+        if: matrix.target == 'portable'
+        timeout-minutes: 2
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          Start-Process dist/RefBoard-Windows-Portable.exe -ArgumentList "`"$PWD\..\docs\sample-art`""
+          $limit = (Get-Date).AddSeconds(60)
+          while (-not (Get-Process RefBoard -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)) {
+            if ((Get-Date) -gt $limit) { throw 'The portable version did not open' }
+            Start-Sleep 1
+          }
+          Start-Sleep 6
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $bmp.Save("$PWD/shots/desktop.png")
-          if (-not (Get-Process RefBoard -ErrorAction SilentlyContinue)) { throw 'The portable version is not running' }
           Stop-Process -Name RefBoard -Force
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: windows-screenshots, path: windows/shots }
+        with: { name: "screenshots-${{ matrix.target }}", path: windows/shots }
       - uses: actions/upload-artifact@v7
-        with: { name: windows, path: windows/dist/RefBoard-Windows-*.exe, if-no-files-found: error }
+        with: { name: "app-windows-${{ matrix.target }}", path: windows/dist/RefBoard-Windows-*.exe, if-no-files-found: error }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -77,7 +94,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
-        with: { pattern: "{mac,windows}", merge-multiple: true, path: files }
+        with: { pattern: "app-*", merge-multiple: true, path: files }
       - run: cd files && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - run: gh release create "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --title "RefBoard ${GITHUB_REF_NAME#v}" --generate-notes
         env: { GH_TOKEN: "${{ github.token }}" }
