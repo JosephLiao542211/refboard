@@ -44,7 +44,7 @@ Don't want to install anything? [RefBoard-Windows-Portable.exe](https://github.c
 
 | Mac | Windows |
 |---|---|
-| ![A board of paintings in RefBoard on a Mac](docs/mac-board.jpg) | ![The same board in RefBoard on Windows](docs/windows-board.jpg) |
+| ![A board of paintings in RefBoard on a Mac](docs/mac-board.jpg) | ![RefBoard zoomed in on a board of paintings, on a Windows desktop](docs/windows-board.jpg) |
 
 ## Shortcuts
 
