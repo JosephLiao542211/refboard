@@ -1,0 +1,27 @@
+{
+  "name": "refboard",
+  "productName": "RefBoard",
+  "version": "0.1.0",
+  "description": "A fast, minimal reference board for artists and designers",
+  "author": "Joseph Liao",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/format.test.js test/web.test.js test/app.test.js",
+    "dist": "electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright": "1.66.1"
+  },
+  "build": {
+    "appId": "local.refboard",
+    "files": ["main.js", "preload.js", "lib/**", "renderer/**", "icon.png"],
+    "win": { "icon": "icon.png", "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "RefBoard-Windows-Setup.${ext}" },
+    "portable": { "artifactName": "RefBoard-Windows-Portable.${ext}" }
+  }
+}

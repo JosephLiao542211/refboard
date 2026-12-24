@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src refimg: blob: data:; connect-src refimg: blob:">
+<title>RefBoard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <div id="world"></div>
+  <div id="overlay"></div>
+  <div id="marquee" hidden></div>
+  <p id="hint">Drop images here &nbsp;·&nbsp; Ctrl+V to paste<br>Scroll to zoom &nbsp;·&nbsp; right-drag to pan &nbsp;·&nbsp; Alt for the menu</p>
+  <div id="toast" role="status"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
