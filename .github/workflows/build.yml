@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - run: tools/test_board.sh
       - run: ./build.sh --dmg
       - name: Check the DMG
         run: |

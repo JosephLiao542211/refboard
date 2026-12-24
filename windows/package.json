@@ -1,7 +1,7 @@
 {
   "name": "refboard",
   "productName": "RefBoard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A fast, minimal reference board for artists and designers",
   "author": "Joseph Liao",
   "license": "MIT",
@@ -19,9 +19,27 @@
   },
   "build": {
     "appId": "local.refboard",
-    "files": ["main.js", "preload.js", "lib/**", "renderer/**", "icon.png"],
-    "win": { "icon": "icon.png", "target": ["nsis", "portable"] },
-    "nsis": { "oneClick": true, "perMachine": false, "artifactName": "RefBoard-Windows-Setup.${ext}" },
-    "portable": { "artifactName": "RefBoard-Windows-Portable.${ext}" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "lib/**",
+      "renderer/**",
+      "icon.png"
+    ],
+    "win": {
+      "icon": "icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "RefBoard-Windows-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "RefBoard-Windows-Portable.${ext}"
+    }
   }
 }

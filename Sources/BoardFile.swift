@@ -416,14 +416,23 @@ struct BoardFile {
         return isDir.boolValue ? try readPackage(url) : try readLegacy(url)
     }
 
+    private static func realPath(_ u: URL) -> String? {
+        guard let p = realpath(u.path, nil) else { return nil }
+        defer { free(p) }
+        return String(cString: p)
+    }
+
     private static func readPackage(_ url: URL) throws -> BoardFile {
         let j: BoardJSON
         do { j = try JSONDecoder().decode(BoardJSON.self, from: Data(contentsOf: url.appendingPathComponent("board.json"))) }
         catch { throw BoardError.notBoard }
+        // Boards get shared, so never follow a path or link that leads outside the board's own folder.
+        guard let root = realPath(url) else { throw BoardError.notBoard }
         var blobs: [Int: Blob] = [:]
         for im in j.images {
             let f = url.appendingPathComponent(im.file)
-            guard let d = try? Data(contentsOf: f, options: .alwaysMapped) else { throw BoardError.corrupt }
+            guard let real = realPath(f), real.hasPrefix(root + "/"),
+                  let d = try? Data(contentsOf: f, options: .alwaysMapped) else { throw BoardError.corrupt }
             blobs[im.id] = Blob(d, source: im.source, file: inode(f).map { (f, $0) })
         }
         let items = try j.items.map { e -> Item in
